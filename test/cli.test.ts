@@ -1,4 +1,6 @@
 import { readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { run, type Io } from '../src/cli/main.ts';
 
@@ -22,7 +24,8 @@ function memoryIo() {
 }
 
 const DEMO = ['--config', 'examples/demo/router.json', '--pricing', 'examples/demo/pricing.json'];
-const DB = `work/test-${String(process.pid)}.db`;
+// In the system temp folder: the memory Io doesn't create directories, and a fresh checkout has no work/.
+const DB = join(tmpdir(), `llm-router-cli-test-${String(process.pid)}.db`);
 
 afterAll(async () => {
   for (const suffix of ['', '-wal', '-shm']) await rm(`${DB}${suffix}`, { force: true });
