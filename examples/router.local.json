@@ -1,0 +1,23 @@
+{
+  "providers": {
+    "ollama": { "type": "openai-compatible", "baseUrl": "http://localhost:11434/v1" },
+    "anthropic": { "type": "anthropic" }
+  },
+  "models": {
+    "local": { "provider": "ollama", "model": "qwen3:8b" },
+    "sonnet": { "provider": "anthropic", "model": "claude-sonnet-5-5", "effort": "medium" },
+    "opus": { "provider": "anthropic", "model": "claude-opus-5-5", "effort": "medium" }
+  },
+  "tiers": ["local", "sonnet", "opus"],
+  "rules": [
+    {
+      "name": "reasoning or multi-step",
+      "when": { "tags": ["reasoning", "multi-step"] },
+      "use": "sonnet"
+    }
+  ],
+  "default": "local",
+  "escalate": { "maxSteps": 1 },
+  "budget": { "perTaskUsd": 0.25 },
+  "fallbacks": { "local": ["sonnet"], "sonnet": ["opus"] }
+}

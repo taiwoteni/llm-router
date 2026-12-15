@@ -1,0 +1,61 @@
+{
+  "name": "demo",
+  "description": "Seven cases for the scripted offline models. They show routing, tools, a retry, escalation and one quiet miss; the numbers prove the plumbing, not the router.",
+  "cases": [
+    {
+      "id": "extract-contact",
+      "tags": ["extraction"],
+      "prompt": "Extract the name and email from: 'Reach Ada Obi at ada@example.com about the invoice.' Reply with JSON with keys name and email.",
+      "accept": [
+        { "type": "json_schema", "schema": { "type": "object", "required": ["name", "email"] } }
+      ],
+      "expect": [
+        { "type": "json_field", "path": "name", "value": "Ada Obi" },
+        { "type": "json_field", "path": "email", "value": "ada@example.com" }
+      ]
+    },
+    {
+      "id": "sentiment",
+      "tags": ["classification"],
+      "prompt": "Classify the sentiment of this review as positive, negative or mixed: 'Broke on day two.' Reply with the label only.",
+      "accept": [{ "type": "regex", "pattern": "^(positive|negative|mixed)$", "flags": "i" }],
+      "expect": [{ "type": "equals", "value": "negative" }]
+    },
+    {
+      "id": "percent-with-calculator",
+      "tags": ["tools"],
+      "tools": ["calculator"],
+      "prompt": "What is 17.5% of 2,480? Use the calculator.",
+      "expect": [
+        { "type": "number", "value": 434 },
+        { "type": "tool_called", "name": "calculator" }
+      ]
+    },
+    {
+      "id": "order-total-gbp",
+      "tags": ["tools"],
+      "tools": ["lookup_order", "calculator", "convert_currency"],
+      "prompt": "What did order A-1001 cost in total, in GBP? Answer with the number only.",
+      "accept": [{ "type": "regex", "pattern": "^\\d+(\\.\\d+)?$" }],
+      "expect": [{ "type": "number", "value": 77.88, "tolerance": 0.01 }]
+    },
+    {
+      "id": "rate-limited-once",
+      "tags": ["planning"],
+      "prompt": "Our ticket backlog has 3 duplicates and 2 urgent tickets. What should we do first?",
+      "expect": [{ "type": "contains", "value": "duplicates" }]
+    },
+    {
+      "id": "bat-and-ball",
+      "tags": ["reasoning"],
+      "prompt": "A bat and a ball cost $1.10 together. The bat costs $1.00 more than the ball. How much is the ball, in cents?",
+      "expect": [{ "type": "number", "value": 5 }]
+    },
+    {
+      "id": "weekdays-march",
+      "tags": ["dates"],
+      "prompt": "How many weekdays (Monday to Friday) are there in March 2027?",
+      "expect": [{ "type": "number", "value": 23 }]
+    }
+  ]
+}

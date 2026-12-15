@@ -1,0 +1,354 @@
+{
+  "name": "sample",
+  "description": "32 mixed cases: extraction, classification, arithmetic, tool use over a made-up shop, reasoning and format following. Written, with the routing rules in examples/router.json, before any model was run on them. Every expected answer was computed in code, not by hand.",
+  "system": "Answer as briefly as you can. When the answer is a number, put the number alone on the last line, without units or currency symbols, unless the question asks for another format.",
+  "cases": [
+    {
+      "id": "ext-invoice",
+      "tags": ["extraction"],
+      "prompt": "Extract the invoice number, the total and the currency from this text. Reply with JSON only, with keys invoice_number (string), total (number) and currency (ISO 4217 code).\n\nText: 'Hi team, invoice INV-20931 for the October retainer comes to €4,250.00, due on 30 November. Thanks, Bisi.'",
+      "accept": [
+        {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "required": ["invoice_number", "total", "currency"],
+            "properties": {
+              "invoice_number": { "type": "string" },
+              "total": { "type": "number" },
+              "currency": { "type": "string" }
+            }
+          }
+        }
+      ],
+      "expect": [
+        { "type": "json_field", "path": "invoice_number", "value": "INV-20931" },
+        { "type": "json_field", "path": "total", "value": 4250 },
+        { "type": "json_field", "path": "currency", "value": "EUR" }
+      ]
+    },
+    {
+      "id": "ext-meeting",
+      "tags": ["extraction"],
+      "prompt": "Extract the meeting from this message. Reply with JSON only, with keys date (YYYY-MM-DD), start (24-hour HH:MM) and declined (a list of the first names of people who can't come).\n\nMessage: 'Can we do Thursday 14 January 2027 at 3:30pm? I'll bring Kemi and Joe; Ana can't make it.'",
+      "accept": [
+        {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "required": ["date", "start", "declined"],
+            "properties": {
+              "date": { "type": "string" },
+              "start": { "type": "string" },
+              "declined": { "type": "array" }
+            }
+          }
+        }
+      ],
+      "expect": [
+        { "type": "json_field", "path": "date", "value": "2027-01-14" },
+        { "type": "json_field", "path": "start", "value": "15:30" },
+        { "type": "json_field", "path": "declined", "value": ["Ana"] }
+      ]
+    },
+    {
+      "id": "ext-address",
+      "tags": ["extraction"],
+      "prompt": "Extract the delivery address from this message. Reply with JSON only, with keys street, city, postcode and country.\n\nMessage: 'Please don't send it to the office. Send it to Flat 3, 22 Mill Lane, Leeds LS6 2HQ, United Kingdom instead.'",
+      "accept": [
+        {
+          "type": "json_schema",
+          "schema": { "type": "object", "required": ["street", "city", "postcode", "country"] }
+        }
+      ],
+      "expect": [
+        { "type": "json_field", "path": "city", "value": "Leeds" },
+        { "type": "json_field", "path": "postcode", "value": "LS6 2HQ" }
+      ]
+    },
+    {
+      "id": "ext-order-changes",
+      "tags": ["extraction"],
+      "prompt": "A customer's cart held 2 x DESK-01 and 4 x BULB-10. They then wrote: 'Add 3 x LAMP-02, change the desks to just one, and drop the bulbs entirely.' Reply with JSON only: an array of {\"sku\": string, \"qty\": number} for the cart after the changes.",
+      "accept": [
+        {
+          "type": "json_schema",
+          "schema": { "type": "array", "items": { "type": "object", "required": ["sku", "qty"] } }
+        }
+      ],
+      "expect": [
+        {
+          "type": "custom",
+          "name": "same_items",
+          "args": [
+            { "sku": "LAMP-02", "qty": 3 },
+            { "sku": "DESK-01", "qty": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext-deadline",
+      "tags": ["extraction", "dates"],
+      "prompt": "Today is Wednesday 2 December 2026. Extract the deadline from this message as JSON only, with the key deadline (YYYY-MM-DD).\n\nMessage: 'The final copy is due ten days after the 3rd of December.'",
+      "accept": [
+        {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "required": ["deadline"],
+            "properties": { "deadline": { "type": "string" } }
+          }
+        }
+      ],
+      "expect": [{ "type": "json_field", "path": "deadline", "value": "2026-12-13" }]
+    },
+    {
+      "id": "ext-contact",
+      "tags": ["extraction"],
+      "prompt": "Extract the reply email and the order id from this message. Reply with JSON only, with keys email and order_id.\n\nMessage: 'About order A-1003: please reply to lindiwe.d@example.org, not to the shop's address.'",
+      "accept": [
+        { "type": "json_schema", "schema": { "type": "object", "required": ["email", "order_id"] } }
+      ],
+      "expect": [
+        { "type": "json_field", "path": "email", "value": "lindiwe.d@example.org" },
+        { "type": "json_field", "path": "order_id", "value": "A-1003" }
+      ]
+    },
+    {
+      "id": "cls-review-mixed",
+      "tags": ["classification"],
+      "prompt": "Classify the sentiment of this review as positive, negative or mixed. Reply with the label only.\n\nReview: 'Arrived two days late and the box was crushed, but the lamp itself is gorgeous and works perfectly.'",
+      "accept": [
+        { "type": "regex", "pattern": "^\\W*(positive|negative|mixed)\\W*$", "flags": "i" }
+      ],
+      "expect": [{ "type": "regex", "pattern": "^\\W*mixed\\W*$", "flags": "i" }]
+    },
+    {
+      "id": "cls-review-positive",
+      "tags": ["classification"],
+      "prompt": "Classify the sentiment of this review as positive, negative or mixed. Reply with the label only.\n\nReview: 'Third chair I've bought from this shop. Still the best I've sat in.'",
+      "accept": [
+        { "type": "regex", "pattern": "^\\W*(positive|negative|mixed)\\W*$", "flags": "i" }
+      ],
+      "expect": [{ "type": "regex", "pattern": "^\\W*positive\\W*$", "flags": "i" }]
+    },
+    {
+      "id": "cls-support-delivery",
+      "tags": ["classification"],
+      "prompt": "Classify this support message as one of: refund, delivery, account, other. Reply with the label only.\n\nMessage: 'It says delivered, but there's nothing at my door and the neighbours haven't seen it.'",
+      "accept": [
+        { "type": "regex", "pattern": "^\\W*(refund|delivery|account|other)\\W*$", "flags": "i" }
+      ],
+      "expect": [{ "type": "regex", "pattern": "^\\W*delivery\\W*$", "flags": "i" }]
+    },
+    {
+      "id": "cls-support-refund",
+      "tags": ["classification"],
+      "prompt": "Classify this support message as one of: refund, delivery, account, other. Reply with the label only.\n\nMessage: 'I was charged twice for order A-1005. Please send one of the payments back.'",
+      "accept": [
+        { "type": "regex", "pattern": "^\\W*(refund|delivery|account|other)\\W*$", "flags": "i" }
+      ],
+      "expect": [{ "type": "regex", "pattern": "^\\W*refund\\W*$", "flags": "i" }]
+    },
+    {
+      "id": "cls-language",
+      "tags": ["classification"],
+      "prompt": "Which language is this sentence in? Reply with the English name of the language only.\n\n'Ẹ jọ̀ọ́, ẹ ràn mí lọ́wọ́ láti wá ọ̀nà sí ọjà.'",
+      "accept": [{ "type": "regex", "pattern": "^[^\\p{L}]*\\p{L}+[^\\p{L}]*$", "flags": "u" }],
+      "expect": [
+        { "type": "regex", "pattern": "^[^\\p{L}]*yor[uù]b[aá][^\\p{L}]*$", "flags": "iu" }
+      ]
+    },
+    {
+      "id": "math-discounts",
+      "tags": ["arithmetic"],
+      "prompt": "A jacket costs £120. It is reduced by 25%, and then a further 10% is taken off the reduced price at the till. How much do you pay, in pounds?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 81, "tolerance": 0.005 }]
+    },
+    {
+      "id": "math-split-bill",
+      "tags": ["arithmetic"],
+      "prompt": "Four friends split a bill of $187.60 equally, and each adds a $3 tip on top of their share. How much does each pay, in dollars?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 49.9, "tolerance": 0.005 }]
+    },
+    {
+      "id": "math-taps",
+      "tags": ["arithmetic"],
+      "prompt": "One tap fills a 450-litre tank in 18 minutes. How many minutes would two such taps, running together, take to fill a 1,000-litre tank?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 20, "tolerance": 0.005 }]
+    },
+    {
+      "id": "math-growth",
+      "tags": ["arithmetic"],
+      "prompt": "Sales went from 1,250 units to 1,475 units. What is the percentage increase?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*%?\\s*$" }],
+      "expect": [{ "type": "number", "value": 18, "tolerance": 0.005 }]
+    },
+    {
+      "id": "tool-calculator",
+      "tags": ["tools"],
+      "tools": ["calculator"],
+      "prompt": "Use the calculator to work out (1,284 × 37) − (19.5 × 412).",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [
+        { "type": "number", "value": 39474, "tolerance": 0.005 },
+        { "type": "tool_called", "name": "calculator" }
+      ]
+    },
+    {
+      "id": "tool-order-status",
+      "tags": ["tools"],
+      "tools": ["lookup_order"],
+      "prompt": "What is the status of order A-1004? Reply with the status only.",
+      "accept": [{ "type": "regex", "pattern": "^\\W*[A-Za-z ]+\\W*$" }],
+      "expect": [
+        { "type": "regex", "pattern": "^\\W*cancell?ed\\W*$", "flags": "i" },
+        { "type": "tool_called", "name": "lookup_order" }
+      ]
+    },
+    {
+      "id": "tool-order-total",
+      "tags": ["tools"],
+      "tools": ["lookup_order", "calculator"],
+      "prompt": "What is the total value of order A-1005, in the order's own currency?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 451, "tolerance": 0.005 }]
+    },
+    {
+      "id": "tool-order-in-gbp",
+      "tags": ["tools"],
+      "tools": ["lookup_order", "calculator", "convert_currency"],
+      "prompt": "What is the total of order A-1001 in British pounds, rounded to 2 decimal places? Use the tools for the order and the exchange rate.",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [
+        { "type": "number", "value": 77.88, "tolerance": 0.011 },
+        { "type": "tool_called", "name": "convert_currency" }
+      ]
+    },
+    {
+      "id": "tool-convert",
+      "tags": ["tools"],
+      "tools": ["convert_currency"],
+      "prompt": "Convert 250,000 NGN to KES.",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [
+        { "type": "number", "value": 22727.27, "tolerance": 0.011 },
+        { "type": "tool_called", "name": "convert_currency" }
+      ]
+    },
+    {
+      "id": "tool-missing-order",
+      "tags": ["tools"],
+      "tools": ["lookup_order"],
+      "prompt": "What is the status of order A-1009?",
+      "expect": [
+        {
+          "type": "regex",
+          "pattern": "not (be )?found|does ?n[o']t exist|no (such )?order|could ?n[o']t find|unable to find|no record|isn't in|is not in|not in (the|our) (system|records)",
+          "flags": "i"
+        },
+        { "type": "tool_called", "name": "lookup_order", "includeErrors": true }
+      ]
+    },
+    {
+      "id": "tool-compare-orders",
+      "tags": ["tools", "multi-step"],
+      "tools": ["lookup_order", "calculator", "convert_currency"],
+      "prompt": "In US dollars, which costs more in total: order A-1003 or order A-1004, and by how much? Name the order, then end with the difference in dollars, rounded to cents, as the last number.",
+      "accept": [
+        { "type": "regex", "pattern": "A-100[34]" },
+        { "type": "regex", "pattern": "\\d\\s*$" }
+      ],
+      "expect": [
+        { "type": "contains", "value": "A-1003" },
+        { "type": "number", "value": 370.6, "tolerance": 0.011 }
+      ]
+    },
+    {
+      "id": "tool-units-not-cancelled",
+      "tags": ["tools", "multi-step"],
+      "tools": ["lookup_order"],
+      "prompt": "Across orders A-1001 to A-1005, how many units of BULB-10 were ordered, counting only orders that were not cancelled?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [
+        { "type": "number", "value": 18 },
+        { "type": "tool_called", "name": "lookup_order", "min": 5 }
+      ]
+    },
+    {
+      "id": "tool-order-customer",
+      "tags": ["tools"],
+      "tools": ["lookup_order"],
+      "prompt": "Who placed order A-1002, and on what date? Reply as: name, YYYY-MM-DD",
+      "accept": [{ "type": "regex", "pattern": "\\d{4}-\\d{2}-\\d{2}" }],
+      "expect": [
+        { "type": "contains", "value": "Kofi Boateng" },
+        { "type": "contains", "value": "2026-10-05" }
+      ]
+    },
+    {
+      "id": "rsn-weekdays",
+      "tags": ["reasoning", "dates"],
+      "prompt": "How many weekdays (Monday to Friday) are there in March 2027?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 23 }]
+    },
+    {
+      "id": "rsn-ages",
+      "tags": ["reasoning"],
+      "prompt": "Ada is twice as old as Ben was when Ada was as old as Ben is now. Ada is 24. How old is Ben?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 18 }]
+    },
+    {
+      "id": "rsn-scheduling",
+      "tags": ["reasoning"],
+      "prompt": "Three jobs run on one machine, one at a time, starting at hour 0 with no gaps: X takes 4 hours, Y takes 2 and Z takes 3. Y can't start until X has finished, and Z must finish by hour 6. What is the smallest possible sum of the three finish times?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 19 }]
+    },
+    {
+      "id": "rsn-renewals",
+      "tags": ["reasoning", "dates"],
+      "prompt": "A subscription started on 31 January 2027. It renews on the 31st of each month, or on the month's last day when the month has no 31st. On what date is its fourth renewal? Reply as YYYY-MM-DD.",
+      "accept": [{ "type": "regex", "pattern": "\\d{4}-\\d{2}-\\d{2}" }],
+      "expect": [
+        { "type": "regex", "pattern": "2027-05-31" },
+        { "type": "not_contains", "value": "2027-05-28" }
+      ]
+    },
+    {
+      "id": "rsn-pen",
+      "tags": ["reasoning"],
+      "prompt": "A notebook and a pen cost ₦1,650 together. The notebook costs ₦1,300 more than the pen. How much is the pen, in naira?",
+      "accept": [{ "type": "regex", "pattern": "\\d\\s*$" }],
+      "expect": [{ "type": "number", "value": 175 }]
+    },
+    {
+      "id": "rsn-pets",
+      "tags": ["reasoning"],
+      "prompt": "Kemi, Tolu and Femi each own exactly one pet: a cat, a dog or a parrot, all different. Kemi doesn't own the dog. Tolu owns neither the cat nor the dog. Who owns the dog? Reply with the name only.",
+      "accept": [{ "type": "regex", "pattern": "^\\W*(Kemi|Tolu|Femi)\\W*$" }],
+      "expect": [{ "type": "regex", "pattern": "^\\W*Femi\\W*$" }]
+    },
+    {
+      "id": "fmt-three-bullets",
+      "tags": ["format"],
+      "prompt": "Give exactly three reasons to back up a database, as a bulleted list with one short line per reason and nothing else.",
+      "expect": [{ "type": "regex", "pattern": "^\\s*(?:[-*•] [^\\n]+\\n?){3}\\s*$" }]
+    },
+    {
+      "id": "fmt-json-only",
+      "tags": ["format"],
+      "prompt": "Reply with a JSON object and nothing else, not even a code fence, with keys city and country, for the capital of Kenya.",
+      "expect": [
+        { "type": "regex", "pattern": "^\\s*\\{[\\s\\S]*\\}\\s*$" },
+        { "type": "json_field", "path": "city", "value": "Nairobi" }
+      ]
+    }
+  ]
+}

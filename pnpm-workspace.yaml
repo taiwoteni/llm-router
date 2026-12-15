@@ -1,0 +1,4 @@
+# Dependencies allowed to run install scripts. None need to.
+allowBuilds: {}
+minimumReleaseAgeExclude:
+  - '@anthropic-ai/sdk@1.21.0'

@@ -1,0 +1,8 @@
+{
+  "lastVerified": "2026-12-15",
+  "source": "Made up for the offline demo: the rates of Claude Haiku 5.5 and Claude Opus 5.5, so the shape of the costs is realistic.",
+  "models": {
+    "demo:small": { "input": 0.1, "output": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125 },
+    "demo:large": { "input": 4, "output": 20, "cacheRead": 0.2, "cacheWrite": 5 }
+  }
+}

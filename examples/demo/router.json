@@ -1,0 +1,14 @@
+{
+  "providers": { "demo": { "type": "fake" } },
+  "models": {
+    "small": { "provider": "demo", "model": "small" },
+    "large": { "provider": "demo", "model": "large" }
+  },
+  "tiers": ["small", "large"],
+  "rules": [{ "name": "reasoning", "when": { "tags": ["reasoning"] }, "use": "large" }],
+  "default": "small",
+  "escalate": { "maxSteps": 1 },
+  "budget": { "perTaskUsd": 0.25, "expectedOutputTokens": 500 },
+  "retry": { "attempts": 2, "baseDelayMs": 0 },
+  "fallbacks": { "small": ["large"] }
+}

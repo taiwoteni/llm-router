@@ -1,0 +1,27 @@
+{
+  "providers": {
+    "anthropic": { "type": "anthropic", "timeoutMs": 300000 }
+  },
+  "models": {
+    "haiku": { "provider": "anthropic", "model": "claude-haiku-5-5", "effort": "low" },
+    "sonnet": { "provider": "anthropic", "model": "claude-sonnet-5-5", "effort": "medium" },
+    "opus": { "provider": "anthropic", "model": "claude-opus-5-5", "effort": "medium" }
+  },
+  "tiers": ["haiku", "sonnet", "opus"],
+  "rules": [
+    { "name": "long input", "when": { "minInputTokens": 30000 }, "use": "sonnet" },
+    {
+      "name": "reasoning or multi-step",
+      "when": { "tags": ["reasoning", "multi-step"] },
+      "use": "sonnet"
+    }
+  ],
+  "default": "haiku",
+  "escalate": { "maxSteps": 1 },
+  "budget": { "perTaskUsd": 0.25, "expectedOutputTokens": 1500 },
+  "retry": { "attempts": 2, "baseDelayMs": 1000 },
+  "fallbacks": { "haiku": ["sonnet"], "sonnet": ["opus"], "opus": ["sonnet"] },
+  "maxTokens": 16000,
+  "maxTurns": 8,
+  "trace": { "content": "redacted" }
+}

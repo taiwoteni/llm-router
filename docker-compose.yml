@@ -1,0 +1,26 @@
+# The CLI in a container, for running it without Node installed. Traces and reports go to ./work.
+# With no arguments it runs the offline demo: the bundled suite against two scripted models, routed
+# and always-large, with no API key and no network:
+#   docker compose run --rm router
+# Real models need a key in .env (see .env.example), for example:
+#   docker compose run --rm router bench --suite examples/suite.json --out work/bench.md
+services:
+  router:
+    build: .
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - ./work:/app/work
+    command:
+      [
+        'bench',
+        '--config',
+        'examples/demo/router.json',
+        '--pricing',
+        'examples/demo/pricing.json',
+        '--suite',
+        'examples/demo/suite.json',
+        '--db',
+        'work/demo.db',
+      ]

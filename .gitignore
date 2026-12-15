@@ -1,0 +1,27 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Build output and logs
+build/
+dist/
+out/
+target/
+coverage/
+*.log
+
+# Node
+node_modules/
+
+# Your own inputs and reports (mounted into the container by docker compose)
+work/
